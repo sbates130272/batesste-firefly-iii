@@ -1,71 +1,72 @@
-#
-# The Firefly III Data Importer will ask you for the Firefly III URL
-# and a "Client ID". You can generate the Client ID at
-# http://localhost/profile (after registering) The Firefly III URL is:
-# http://app:8080
-#
-# Other URL's will give 500 | Server Error
-#
+version: '3.8'
 
 services:
-
   app:
-    image: fireflyiii/core:latest
+    image: "fireflyiii/core@sha256:4ec511c1792290421d8d0803c604d2d2a487b7d0b334547d32cfa23097d9e455"
     hostname: firefly-iii-app
     container_name: batesste-firefly-iii-core
     networks:
       - batesste-firefly-iii
-    restart: always
+    restart: unless-stopped
     volumes:
-      - batesste-firefly-iii-upload:/var/www/html/storage/upload
+      - batesste-firefly-iii-upload:/var/www/html/storage/upload:rw
     env_file: .env
     ports:
-      - '1080:8080'
+      - '127.0.0.1:1080:8080'
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL","curl -fsS http://localhost:8080/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   db:
-    image: mariadb:lts
+    image: "mariadb@sha256:b1cb255a9939d28a1856815f0de6046c20c28c21b92a9f2696bc782b247a47ee"
     hostname: firefly-iii-db
     container_name: batesste-firefly-iii-db
     networks:
       - batesste-firefly-iii
-    restart: always
+    restart: unless-stopped
     env_file: .db.env
+    ports:
+      - '127.0.0.1:3306:3306'
     volumes:
-      - batesste-firefly-iii-db:/var/lib/mysql
+      - batesste-firefly-iii-db:/var/lib/mysql:rw
+    healthcheck:
+      test: ["CMD-SHELL","[ -S /run/mysqld/mysqld.sock ] || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
 
   importer:
-    image: fireflyiii/data-importer:latest
+    image: "fireflyiii/data-importer@sha256:1769f2829837df9a78a4c6b10fa1516fe9c7410d293558c459aac1ba3af2f88f"
     hostname: firefly-iii-importer
     container_name: batesste-firefly-iii-importer
-    restart: always
+    restart: unless-stopped
     networks:
       - batesste-firefly-iii
     ports:
-      - '1081:8080'
+      - '127.0.0.1:1081:8080'
     depends_on:
-      - app
+      app:
+        condition: service_started
     env_file: .importer.env
 
   cron:
-    #
-    # To make this work, set STATIC_CRON_TOKEN in your .env file or as
-    # an environment variable and replace REPLACEME below. The
-    # STATIC_CRON_TOKEN must be *exactly* 32 characters long
-    #
     image: alpine:latest
     container_name: batesste-firefly-iii-cron
-    restart: always
+    restart: unless-stopped
     command: sh -c "echo \"0 3 * * * wget -qO- http://firefly-iii-app:8080/api/v1/cron/REPLACEME\" | crontab - && crond -f -L /dev/stdout"
     networks:
       - batesste-firefly-iii
 
   backup:
-    image: offen/docker-volume-backup:latest
+    image: offen/docker-volume-backup@sha256:fcf92e0f192214ccda0a89f989bed6c49d4ed77da4e59b38ddfcf05a05512337
     hostname: firefly-iii-backup
     container_name: batesste-firefly-iii-backup
-    restart: always
+    restart: unless-stopped
     env_file:
       - .backup.env
       - .aws.creds.env
