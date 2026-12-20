@@ -69,12 +69,15 @@ services:
     restart: unless-stopped
     env_file:
       - .backup.env
-      - .aws.creds.env
+    environment:
+      - AWS_CONFIG_FILE=/root/.aws/config
+      - AWS_SHARED_CREDENTIALS_FILE=/root/.aws/credentials
     volumes:
       - batesste-firefly-iii-upload:/backup/upload-backup:ro
       - batesste-firefly-iii-db:/backup/db-backup:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
+      - /home/batesste/.aws:/root/.aws:ro
     depends_on:
       - app
     networks:
