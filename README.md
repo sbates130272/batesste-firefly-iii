@@ -33,8 +33,8 @@ with daily S3 backups, and a data-importer for external banks.
 - `.env` → APP_KEY + DB credentials (0644 in repo for convenience;
   move to `/etc/firefly/` with 0600 before production cutover).
 - `.importer.env` → Nordigen/Spectre keys (currently unused).
-- `.aws.creds.env` → S3 backup creds (0644, world-readable; must be
-  removed during cutover).
+- AWS credentials → Standard location `~/.aws/credentials` (managed via
+  dotfiles repo, not duplicated in this repo).
 - `.db.env` → `MYSQL_USER/MYSQL_PASSWORD/MYSQL_DATABASE` (root password
   random; see `.db.env`).
 - `.backup.env` → `BACKUP_CRON_EXPRESSION`, retention, bucket name,
