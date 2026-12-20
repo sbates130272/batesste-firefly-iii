@@ -67,7 +67,7 @@ docker compose -d -f batesste-firefly-iii.dc.yml up -d --build
 
 | Service | Details |
 |---------|---------|
-| MariaDB | 11.8 LTS from official repo, bound 127.0.0.1:3306 |
+| MariaDB | 12.0 from official MariaDB APT repo, bound 127.0.0.1:3306 |
 | PHP 8.5 | From packages.sury.org (ondrej PPA frozen/deprecated) |
 | Firefly III | v6.7.22 (latest as of 2026-12-20), PHP 8.5+ required |
 | Nginx | Existing, vhost `/etc/nginx/sites-available/firefly-iii` |
@@ -80,7 +80,10 @@ docker compose -d -f batesste-firefly-iii.dc.yml up -d --build
 - Firefly III v6.5+ requires PHP >= 8.5 (6.4.0 is EOL)
 - Ubuntu 24.04: PHP 8.3 only in repos, MariaDB 10.11 (too old for 12.2 dump)
 - PHP 8.5: `packages.sury.org/php` (verified: php8.5-fpm 8.5.12/8.5.13 built for noble)
-- MariaDB: Ubuntu's 10.11 has missing uca1400 collations; use official repo (11.8+ has uca1400)
+- MariaDB: Ubuntu's 10.11 has missing uca1400 collations; use official MariaDB APT repo
+  - Install MariaDB 12.0 from `dlm.mariadb.com` (matches current Docker version 12.2.2)
+  - Add repo: `curl -LsS https://r.mariadb.com/downloads/mariadb_repo_setup | sudo bash`
+  - Or manually: see [MariaDB download page](https://mariadb.org/download/) for Ubuntu 24.04 (noble)
 
 ### Data Integrity
 
@@ -123,8 +126,26 @@ All database data preserved in MariaDB container `batesste-firefly-iii-db` volum
 ### Rehearsal (Zero Production Impact)
 
 Run on clone or before cutover:
-1. Backup Docker database
-2. Install PHP 8.5 + MariaDB 11.8 on host
+1. Backup Docker database (use `firefly` user, not `root`):
+   ```bash
+   docker exec batesste-firefly-iii-db sh -c \
+     'mariadb-dump -ufirefly -p"$MYSQL_PASSWORD" --single-transaction \
+      --routines --triggers firefly' | gzip > /var/backups/firefly/pre-migration.sql.gz
+   sha256sum /var/backups/firefly/pre-migration.sql.gz
+   ```
+2. Install PHP 8.5 + MariaDB 12.0 on host:
+   ```bash
+   # MariaDB from official repo
+   curl -LsS https://r.mariadb.com/downloads/mariadb_repo_setup | sudo bash
+   sudo apt update && sudo apt install -y mariadb-server
+   
+   # PHP 8.5 from sury
+   sudo curl -fsSLo /usr/share/keyrings/deb.sury.org-php.gpg https://packages.sury.org/php/apt.gpg
+   echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" \
+     | sudo tee /etc/apt/sources.list.d/php-sury.list
+   sudo apt update
+   sudo apt install -y php8.5-fpm php8.5-{bcmath,intl,curl,zip,gd,xml,mbstring,mysql}
+   ```
 3. Install Firefly III v6.7.22 release tarball
 4. Rehearse schema upgrade and data integrity check
 5. Practice migration script
