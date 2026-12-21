@@ -1,9 +1,14 @@
 # batesste-firefly-iii
 
+> [!WARNING]
+> **This repository is deprecated (2026-12-20).** Firefly III now runs
+> bare-metal on `snoc-beelink`; operational notes live in
+> `batesste-homesetup/firefly-iii/`. See [DEPRECATED.md](DEPRECATED.md).
+
 A repository for the setup and running of my personal
 [Firefly-iii][ref-firefly] personal account tracking.
 
-## Current installation: Docker Compose (as of 2026-12-20)
+## Historical installation: Docker Compose (retired 2026-12-20)
 
 The following Docker Compose stack is the current production setup. It
 provides Firefly III v6.4.0 + MariaDB 12.2.2 in isolated containers,
